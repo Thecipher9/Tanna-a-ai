@@ -14,14 +14,21 @@ const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const MODEL = process.env.OPENAI_MODEL || "gpt-5.5";
+const USE_GROQ = Boolean(process.env.GROQ_API_KEY);
+const MODEL = USE_GROQ
+  ? (process.env.GROQ_MODEL || "openai/gpt-oss-20b")
+  : (process.env.OPENAI_MODEL || "gpt-5.5");
 const MAX_MESSAGE_LENGTH = 12000;
 const MAX_HISTORY_MESSAGES = 16;
 
-const openai = process.env.OPENAI_API_KEY
-  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-  : null;
-
+const openai = USE_GROQ
+  ? new OpenAI({
+      apiKey: process.env.GROQ_API_KEY,
+      baseURL: "https://api.groq.com/openai/v1"
+    })
+  : process.env.OPENAI_API_KEY
+    ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+    : null;
 const pool = process.env.DATABASE_URL
   ? new Pool({
       connectionString: process.env.DATABASE_URL,
