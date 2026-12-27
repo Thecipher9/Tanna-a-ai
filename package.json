@@ -1,0 +1,22 @@
+{
+  "name": "tannassa-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TANNAßA AI multilingual assistant and language intelligence backend",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "mammoth": "^1.10.0",
+    "multer": "^2.0.2",
+    "openai": "^6.15.0",
+    "pg": "^8.16.3"
+  }
+}
