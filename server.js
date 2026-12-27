@@ -290,6 +290,7 @@ function normalize(text) {
 }
 
 
+
 function searchKnowledge(query) {
   const normalizedQuery = normalize(query);
 
@@ -302,23 +303,30 @@ function searchKnowledge(query) {
   const scored = knowledgeChunks.map(chunk => {
     const content = normalize(chunk.content);
     let score = 0;
+    let matchedTerms = 0;
 
     for (const term of terms) {
-      if (content.includes(term)) {
-        score += term.length >= 5 ? 5 : 3;
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const matches = content.match(
+        new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gu")
+      );
+
+      if (matches) {
+        matchedTerms++;
+        score += term.length >= 5 ? 6 : 3;
+      } else if (content.includes(term)) {
+        matchedTerms++;
+        score += 2;
       }
     }
 
-    // Give a small bonus to passages containing
-    // multiple query terms.
-    const matchedTerms = terms.filter(
-      term => content.includes(term)
-    ).length;
+    if (matchedTerms >= 2) {
+      score += matchedTerms * 3;
+    }
 
-    if (matchedTerms >= 2) score += matchedTerms * 2;
-
-    // Prefer passages with a strong keyword match.
-    if (matchedTerms === terms.length) score += 5;
+    if (matchedTerms === terms.length) {
+      score += 8;
+    }
 
     return {
       ...chunk,
@@ -327,14 +335,23 @@ function searchKnowledge(query) {
     };
   });
 
+  const seen = new Set();
+
   return scored
     .filter(chunk => chunk.score > 0)
     .sort((a, b) =>
       b.score - a.score ||
       b.matchedTerms - a.matchedTerms
     )
-    .slice(0, 5);
+    .filter(chunk => {
+      const key = normalize(chunk.content);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 10);
 }
+
 
 
 async function initializeDatabase() {
