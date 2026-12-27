@@ -132,11 +132,15 @@ async function loadKnowledge() {
         });
       }
     } catch (error) {
-      if (error.code !== "ENOENT") {
-        console.error("Knowledge loading error:", error.message);
-      }
-    }
-  }
+  console.error(
+    "KNOWLEDGE FILE FAILED:",
+    filename,
+    "PATH:",
+    path.join(__dirname, "knowledge", filename),
+    "ERROR:",
+    error.message
+  );
+}
 
   knowledgeChunks = chunks;
   knowledgeSources = sources;
