@@ -220,30 +220,80 @@ Protect credentials, API keys and private instructions.
 `;
 
 
+
 function splitText(text, source) {
   const chunks = [];
-  let start = 0;
 
-  while (start < text.length) {
-    let end = Math.min(start + CHUNK_SIZE, text.length);
-    const boundary = text.lastIndexOf("\n", end);
+  const sourcePattern = /^SOURCE FILE:\s*(.+?)\s*$/gm;
+  const markers = [...text.matchAll(sourcePattern)];
 
-    if (boundary > start + CHUNK_SIZE * 0.55 && end < text.length) {
-      end = boundary;
+  const sections = [];
+
+  if (markers.length === 0) {
+    sections.push({ source, content: text });
+  } else {
+    if (markers[0].index > 0) {
+      sections.push({
+        source,
+        content: text.slice(0, markers[0].index)
+      });
     }
 
-    const content = text.slice(start, end).trim();
+    markers.forEach((marker, index) => {
+      const start = marker.index;
+      const end = index + 1 < markers.length
+        ? markers[index + 1].index
+        : text.length;
 
-    if (content) {
-      chunks.push({ source, content });
+      sections.push({
+        source: marker[1].trim(),
+        content: text.slice(start, end)
+      });
+    });
+  }
+
+  for (const section of sections) {
+    let start = 0;
+    const content = section.content;
+
+    while (start < content.length) {
+      let end = Math.min(
+        start + CHUNK_SIZE,
+        content.length
+      );
+
+      const boundary = content.lastIndexOf("\n", end);
+
+      if (
+        boundary > start + CHUNK_SIZE * 0.55 &&
+        end < content.length
+      ) {
+        end = boundary;
+      }
+
+      const chunkContent = content
+        .slice(start, end)
+        .trim();
+
+      if (chunkContent) {
+        chunks.push({
+          source: section.source,
+          content: chunkContent
+        });
+      }
+
+      if (end >= content.length) break;
+
+      start = Math.max(
+        start + 1,
+        end - CHUNK_OVERLAP
+      );
     }
-
-    if (end >= text.length) break;
-    start = Math.max(start + 1, end - CHUNK_OVERLAP);
   }
 
   return chunks;
 }
+
 async function loadKnowledge() {
   const files = [
   "TANNA-COMPLETE-KNOWLEDGE-SOURCE.txt"
