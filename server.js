@@ -568,7 +568,7 @@ ${knowledge}`
       model: MODEL,
       messages,
       temperature: 0.4,
-      max_tokens: 1800
+      max_tokens: 1200
     });
 
     const reply = response.choices?.[0]?.message?.content?.trim();
