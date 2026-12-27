@@ -193,27 +193,53 @@ function normalize(text) {
     .trim();
 }
 
+
 function searchKnowledge(query) {
-  const terms = [...new Set(normalize(query).split(/\s+/))]
-    .filter(term => term.length >= 2);
+  const normalizedQuery = normalize(query);
+
+  const terms = [...new Set(
+    normalizedQuery.split(/\s+/)
+  )].filter(term => term.length >= 2);
 
   if (!terms.length) return [];
 
-  return knowledgeChunks
-    .map(chunk => {
-      const content = normalize(chunk.content);
-      let score = 0;
+  const scored = knowledgeChunks.map(chunk => {
+    const content = normalize(chunk.content);
+    let score = 0;
 
-      for (const term of terms) {
-        if (content.includes(term)) score += 3;
+    for (const term of terms) {
+      if (content.includes(term)) {
+        score += term.length >= 5 ? 5 : 3;
       }
+    }
 
-      return { ...chunk, score };
-    })
+    // Give a small bonus to passages containing
+    // multiple query terms.
+    const matchedTerms = terms.filter(
+      term => content.includes(term)
+    ).length;
+
+    if (matchedTerms >= 2) score += matchedTerms * 2;
+
+    // Prefer passages with a strong keyword match.
+    if (matchedTerms === terms.length) score += 5;
+
+    return {
+      ...chunk,
+      score,
+      matchedTerms
+    };
+  });
+
+  return scored
     .filter(chunk => chunk.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 10);
+    .sort((a, b) =>
+      b.score - a.score ||
+      b.matchedTerms - a.matchedTerms
+    )
+    .slice(0, 15);
 }
+
 
 async function initializeDatabase() {
   if (!pool) return;
