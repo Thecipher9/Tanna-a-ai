@@ -377,48 +377,80 @@ async function initializeDatabase() {
   databaseReady = true;
 }
 
+
 async function getKnowledge(message) {
   const matches = searchKnowledge(message);
+  const seen = new Set();
 
-  const local = matches.length
-    ? matches.map((chunk, i) =>
-        `[SOURCE ${i + 1}: ${chunk.source}]\n${chunk.content}`
-      ).join("\n\n---\n\n")
-    : "No matching documented passage found.";
+  const uniqueMatches = matches.filter(chunk => {
+    const key = normalize(chunk.content);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const local = uniqueMatches
+    .map((chunk, i) =>
+      `[LOCAL SOURCE ${i + 1}: ${chunk.source}]\n${chunk.content}`
+    )
+    .join("\n\n---\n\n");
 
   let database = "";
 
   if (pool && databaseReady) {
-    const terms = normalize(message)
-      .split(/\s+/)
-      .filter(x => x.length >= 2)
-      .slice(0, 8);
+    try {
+      const terms = [...new Set(
+        normalize(message)
+          .split(/\s+/)
+          .filter(x => x.length >= 2)
+      )].slice(0, 8);
 
-    if (terms.length) {
-      const conditions = terms.map(
-        (_, i) => `content ILIKE $${i + 1}`
-      );
+      if (terms.length) {
+        const conditions = terms.map(
+          (_, i) => `content ILIKE $${i + 1}`
+        );
 
-      const result = await pool.query(
-        `SELECT content FROM knowledge_chunks
-         WHERE ${conditions.join(" OR ")}
-         LIMIT 5`,
-        terms.map(x => `%${x}%`)
-      );
+        const result = await pool.query(
+          `SELECT content FROM knowledge_chunks
+           WHERE ${conditions.join(" OR ")}
+           LIMIT 3`,
+          terms.map(x => `%${x}%`)
+        );
 
-      database = result.rows.map(x => x.content).join("\n\n");
+        database = result.rows
+          .map(row => row.content)
+          .filter(content => {
+            const key = normalize(content);
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          })
+          .map((content, i) =>
+            `[DATABASE SOURCE ${i + 1}]\n${content}`
+          )
+          .join("\n\n---\n\n");
+      }
+    } catch (error) {
+      console.error("DATABASE KNOWLEDGE SEARCH FAILED:", error.message);
     }
   }
 
   return `
-AVAILABLE FILES:
+AVAILABLE KNOWLEDGE FILES:
 ${knowledgeSources.map(x => x.filename).join(", ") || "None"}
 
 LOCAL DOCUMENT KNOWLEDGE:
-${local}
+${local || "No matching documented passage found."}
 
 DATABASE KNOWLEDGE:
-${database || "No database excerpts."}
+${database || "No database excerpts available."}
+
+IMPORTANT:
+- Use only evidence present in these passages.
+- Preserve original TANNAßA spelling.
+- Do not invent missing grammar or vocabulary.
+- If evidence is insufficient, say:
+  NOT DOCUMENTED IN THE RETRIEVED KNOWLEDGE.
 `;
 }
 
