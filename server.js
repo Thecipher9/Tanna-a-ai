@@ -112,7 +112,7 @@ function splitText(text, source) {
 }
 async function loadKnowledge() {
   const files = [
-    "TANNAßA_COMPLETE_KNOWLEDGE_SOURCE.txt",
+    "TANNA-COMPLETE-KNOWLEDGE-SOURCE.txt",
     "tannassa-knowledge.md"
   ];
 
