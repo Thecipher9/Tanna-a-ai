@@ -477,6 +477,7 @@ Mark all new grammar and vocabulary as PROPOSAL.`;
   return "GENERAL MULTILINGUAL CHAT MODE.";
 }
 
+
 function cleanHistory(history) {
   if (!Array.isArray(history)) return [];
 
@@ -486,12 +487,13 @@ function cleanHistory(history) {
       ["user", "assistant"].includes(item.role) &&
       typeof item.content === "string"
     )
-    .slice(-16)
+    .slice(-4)
     .map(item => ({
       role: item.role,
-      content: item.content.slice(0, 6000)
+      content: item.content.slice(0, 1500)
     }));
 }
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
