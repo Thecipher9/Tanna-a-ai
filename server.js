@@ -237,7 +237,7 @@ function searchKnowledge(query) {
       b.score - a.score ||
       b.matchedTerms - a.matchedTerms
     )
-    .slice(0, 15);
+    .slice(0, 5);
 }
 
 
