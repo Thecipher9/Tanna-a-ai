@@ -131,6 +131,7 @@ async function loadKnowledge() {
           characters: content.length
         });
       }
+    
     } catch (error) {
   console.error(
     "KNOWLEDGE FILE FAILED:",
@@ -140,7 +141,7 @@ async function loadKnowledge() {
     "ERROR:",
     error.message
   );
-}
+    }
 
   knowledgeChunks = chunks;
   knowledgeSources = sources;
