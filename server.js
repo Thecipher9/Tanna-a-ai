@@ -142,7 +142,7 @@ async function loadKnowledge() {
     error.message
   );
     }
-
+  }
   knowledgeChunks = chunks;
   knowledgeSources = sources;
   console.log("Knowledge chunks loaded:", chunks.length);
